@@ -1,0 +1,28 @@
+# Even When ♡
+A private English-language web companion. Welcome artwork supplied by the creator. Nela is an AI, not Nest.
+
+## Preview
+Open the folder through a static HTTP server (e.g. `python -m http.server 8080`), then visit http://localhost:8080. With blank config only the public welcome and sign-in pages are available. Both private areas remain locked until Supabase is configured. There are no demo passwords or guest accounts.
+
+## Deploy on GitHub Pages (no Vercel)
+1. Create a free Supabase project. Run `supabase/schema.sql`, then `supabase/knowledge.sql` in SQL Editor.
+2. In Authentication, disable public sign-ups. Create two invited users manually (creator and recipient). Copy their user UUIDs. In SQL Editor run:
+   ```sql
+   insert into public.profiles(id,role) values ('CREATOR-USER-UUID','creator'),('RECIPIENT-USER-UUID','recipient');
+   ```
+3. Copy your project URL and public anon key into config.js. Never use a service role key in the frontend.
+4. Install Supabase CLI, log in and link to your project. Set the Groq key in Edge Function secrets:
+   ```sh
+   supabase secrets set GROQ_API_KEY=YOUR_KEY
+   supabase secrets set GROQ_MODEL=llama-3.3-70b-versatile
+   supabase functions deploy nela
+   ```
+   Choose a model available in your Groq account if the default is unavailable. Never add the Groq key to GitHub.
+5. Create a repository named even-when and upload all project contents at its root. In Settings > Pages choose Deploy from a branch > main > /(root). The site should appear at https://YOUR-USERNAME.github.io/even-when/ after publishing. No Node build is necessary.
+6. Verify both accounts, wrong-role sign-in, direct URL access while signed out, logout, private and shared check-ins, letter gate, journal isolation, photos, AI quota and mobile layout before sharing. GitHub Pages source assets are public; only publish artwork you are comfortable making public. For private artwork use Supabase private storage instead.
+
+## Privacy and limitations
+Private by default. A picture and story unlock special letters; comfort letters and Nela remain available regardless. Sharing a check-in with Nest is optional and off by default. Photo metadata is removed via canvas re-encoding. Chat stays in memory but is transmitted to Groq when live. The daily AI cap is 30 calls per user. The public welcome page contains no private data. Recipient sign-in is #login and creator sign-in is #creator-login. Supabase validates both account credentials and the role from the protected profiles table. A recipient cannot access the creator dashboard, and a creator lands in Creator Studio. Sessions stay in memory (reload requires sign-in again) and expire automatically. Live credentials and actual cloud deployment are not included. The owner must configure the service and test it. Free quotas may change. If AI is unavailable, all static comfort features remain usable.
+
+## Knowledge sources
+The seed contains 14 brief original English notes from readable uploaded PDFs and accessible Google Books synopses. Two career article attachments are duplicate copies. The scanned Hidup Sekali Berarti Lalu Mati PDF did not produce usable text. The FlipHTML5 and Scribd Buku Motivasi Hidup links could not be read substantively, so they are not represented as verified knowledge. Add reviewed, licensed paraphrases to the knowledge table when accessible. The supplied popular and religious books are reflective resources, not clinical evidence. Sources shown by Nela are retrieved reference notes, not guaranteed citations for every sentence.
