@@ -1,1 +1,9 @@
-const CACHE='even-when-v11';const files=['./','./index.html','./admin/index.html','./admin/','./style.css?v=11','./app.js?v=11','./daily-content.js?v=11','./config.js?v=11','./assets/nest.png','./assets/nela.png','./assets/bouquet.png','./assets/icon.png','./manifest.json'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x!==CACHE).map(x=>caches.delete(x))))));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});
+const CACHE='even-when-v13';
+const files=['./','./index.html','./admin/index.html','./admin/','./style.css?v=13','./app.js?v=13','./daily-content.js?v=13','./config.js?v=13','./assets/nest.png','./assets/nela.png','./assets/bouquet.png','./assets/icon.png','./manifest.json'];
+const shellURLs=new Set(files.map(f=>new URL(f,self.registration.scope).href));
+self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(files.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(x=>x.startsWith('even-when-v')&&x!==CACHE).map(x=>caches.delete(x)));await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||!shellURLs.has(e.request.url))return;
+ e.respondWith((async()=>{try{return await fetch(e.request,{cache:'no-store'})}catch(err){const cached=await caches.open(CACHE).then(c=>c.match(e.request));if(cached)return cached;throw err}})());
+});
