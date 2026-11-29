@@ -26,3 +26,6 @@ Private by default. A picture and story unlock special letters; comfort letters 
 
 ## Knowledge sources
 The seed contains 14 brief original English notes from readable uploaded PDFs and accessible Google Books synopses. Two career article attachments are duplicate copies. The scanned Hidup Sekali Berarti Lalu Mati PDF did not produce usable text. The FlipHTML5 and Scribd Buku Motivasi Hidup links could not be read substantively, so they are not represented as verified knowledge. Add reviewed, licensed paraphrases to the knowledge table when accessible. The supplied popular and religious books are reflective resources, not clinical evidence. Sources shown by Nela are retrieved reference notes, not guaranteed citations for every sentence.
+
+## Daily content and gallery
+Open When contains six categories and Little Joys contains four. Each has 365 unique combinations of category-specific opening, action, and closing text, with rotating titles (3,650 messages total). The same day's content is consistent and changes at local midnight; cycles repeat after 365 days. Home uses device-local date/time and updates every second. Our Little Memories displays authenticated user's private check-in photos grouped by date and filterable by month; photos are fetched with temporary signed URLs. No database changes are required.
