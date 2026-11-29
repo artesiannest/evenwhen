@@ -41,6 +41,7 @@ collections.sections=[
  make('Your Journey','🌱','Your Own Pace',collections.open[4].starts,collections.open[5].actions),
  make('A Letter from Nest','♡','A Little Warmth',collections.open[0].starts,collections.joys[3].actions),
  make('Make It Yours','🌷','Your Space',collections.joys[1].starts,collections.moods[1].actions),
+ make('Shared Notes','💌','Words Worth Sharing',collections.open[2].starts,collections.moods[7].actions),
  make('Tell Me About Your Day','💌','A Moment to Reflect',collections.moods[7].starts,collections.letters[0].actions),
  make('Just listen','💗','Room to Be Heard',collections.moods[7].starts,collections.joys[0].actions),
  make('Give me advice','💡','Gentle Options',collections.moods[6].starts,collections.moods[4].actions),
