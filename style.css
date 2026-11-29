@@ -4,3 +4,5 @@
 .creator-link{color:var(--rose);font-weight:600;text-decoration:none}.creator-link:hover{text-decoration:underline}.login-error{font-size:14px;color:#a34859;background:#fae3e5;border-radius:10px;padding:12px}.login-error[hidden]{display:none}
 
 .password-wrap{position:relative;display:flex;align-items:center}.password-wrap input{padding-right:58px;width:100%}.password-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:10px;background:transparent;color:var(--muted);border-radius:10px}.password-toggle svg{width:23px;height:23px}.password-toggle:hover,.password-toggle:focus-visible{background:#f1e1df;color:var(--rose)}
+
+.photo-options{display:flex;gap:12px;flex-wrap:wrap}.photo-options button{flex:1;min-width:145px;display:flex;align-items:center;justify-content:center;gap:8px}.required-mark{color:var(--rose)}#remove-photo{justify-self:start}.moods button{display:inline-flex;align-items:center;gap:7px}.moods button span{font-size:19px;line-height:1}input[hidden],button[hidden],img[hidden]{display:none!important}
