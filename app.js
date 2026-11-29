@@ -1,9 +1,10 @@
-import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=13';
+import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=15';
 const $=s=>document.querySelector(s), app=$('#app'), cfg=window.EVEN_WHEN||{}, live=!!(/^https:\/\/[^/]+\.supabase\.co\/?$/.test(cfg.supabaseUrl||'')&&cfg.supabaseAnonKey);
 const adminArea=document.body.dataset.area==='admin', assetRoot=adminArea?'../':'';
-const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const cleanText=s=>String(s??'').replace(/\s*\u2014\s*/g,', ');
+const esc=s=>cleanText(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 let session=null, profile={}, entries=[], letters=[], chat=[], mood='', mode='Just listen', page='welcome', previewPhoto=null, expiryTimer=null, nelaPending=false, nelaDraft='';
-const nav=[['home','⌂','Home'],['check','♡','Tell me about your day'],['letters','✉','Letters for you'],['nela','✦','Talk to Nela'],['open','❀','Open when…'],['memories','▧','Our little memories'],['journal','✎','Dear diary'],['joys','☼','Little joys'],['journey','↗','Your journey'],['settings','⚙','Make it yours'],['creator','✎','Creator studio']];
+const nav=[['home','⌂','Home'],['first-letter','♡','A letter from Nest'],['check','♡','Tell me about your day'],['letters','✉','Letters for you'],['nela','✦','Talk to Nela'],['open','❀','Open when…'],['memories','▧','Our little memories'],['journal','✎','Dear diary'],['joys','☼','Little joys'],['journey','↗','Your journey'],['settings','⚙','Make it yours'],['creator','✎','Creator studio']];
 const builtLetters=[
  ['For an ordinary day','Even the quietest moments of your life are worth remembering. I hope you find a little joy in the ordinary today.'],
  ['For a difficult day','You do not have to have everything figured out today. Take a breath, drink some water, and give yourself permission to rest.'],
@@ -12,7 +13,7 @@ const builtLetters=[
  ['Before you sleep','May tonight be gentle with your thoughts. Whatever remains unfinished can wait until tomorrow.'],
  ['For your future self','I hope you become someone you feel at peace with, at your own pace.']];
 const openLetters=[['You need a hug','Imagine a warm hug and take one slow breath. You deserve tenderness, even when words feel difficult.'],['You miss me','Distance can feel heavy. I hope we can share a real conversation when we are both able.'],['You feel lonely','You deserve meaningful connection. If you feel up to it, reach out to someone you trust.'],['Your thoughts get too loud','Try naming one thing you know for sure and one small thing you can do now. You do not need to solve it all.'],['You doubt yourself','One difficult moment does not define you. Remember something you have learned, even if it feels small.'],['You are proud of yourself','Pause and enjoy this little victory. Your effort is worth celebrating.']];
-const toast=t=>{const el=$('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',3500)};
+const toast=t=>{const el=$('#toast');el.textContent=cleanText(t);el.style.display='block';setTimeout(()=>el.style.display='none',3500)};
 function modal(title,body){const d=document.createElement('div');d.className='dialog';d.innerHTML='<div class="card"><div class="eyebrow">A little note</div><h2>'+esc(title)+'</h2>'+body+'<button class="secondary" id="close-modal">Close gently</button></div>';document.body.append(d);d.querySelector('#close-modal').onclick=()=>d.remove()}
 async function api(path,method='GET',body,extra={}){
  const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+path,{method,headers:{apikey:cfg.supabaseAnonKey,...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{}),'Content-Type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)});
@@ -23,7 +24,7 @@ async function api(path,method='GET',body,extra={}){
  return data;
 }
 async function load(){if(!live||!session)return;[entries,letters]=await Promise.all([api('/rest/v1/entries?select=*&order=created_at.desc'),api('/rest/v1/letters?select=*&order=created_at.desc')]);const p=await api('/rest/v1/profiles?select=*&id=eq.'+session.user.id);profile=p[0]||{};if(!profile.role)throw Error('Private invitation required')}
-function clearSession(){clearTimeout(expiryTimer);session=null;profile={};entries=[];letters=[];chat=[];nelaPending=false;nelaDraft='';previewPhoto=null;mood='';document.querySelectorAll('.dialog').forEach(d=>d.remove())}
+function clearSession(){clearTimeout(expiryTimer);session=null;profile={};entries=[];letters=[];chat=[];nelaPending=false;nelaDraft='';firstNoteSeenInSession=false;previewPhoto=null;mood='';document.querySelectorAll('.dialog').forEach(d=>d.remove())}
 function authenticated(){return live&&!!session?.access_token&&['recipient','creator'].includes(profile.role)&&Date.now()<session.deadline}
 function go(p){if(location.hash==='#'+p)render();else location.hash=p}
 function welcome(){app.innerHTML='<main class="welcome"><div class="welcome-copy"><div class="badge">✿ &nbsp; A LITTLE PIECE OF ME</div><h1>Hey, you.<br>I brought you <em>flowers.</em></h1><p>If I could be there, I’d give you these myself. Until then, here is a little corner of the world made especially for you.</p><p class="muted">Come as you are. The beautiful days, the messy days, and everything in between.</p><button id="enter">Step inside my little gift ♡</button><p><small>With love, Nest.</small></p></div><div class="stage"><img class="portrait" src="'+assetRoot+'assets/nest.png" alt="Nest smiling"><img class="bouquet" tabindex="0" role="button" src="'+assetRoot+'assets/bouquet.png" alt="Accept a bouquet of flowers"></div>'+Array.from({length:12},(_,i)=>'<span class="petal" style="left:'+i*8+'%;animation-delay:-'+i*.62+'s">❀</span>').join('')+'</main>';$('#enter').onclick=()=>go(authenticated()&&profile.role==='recipient'?'home':'login');const gift=()=>{toast('These flowers are for you. I hope they make you smile. ♡');$('.bouquet').animate([{scale:1},{scale:1.15},{scale:1}],{duration:600})};$('.bouquet').onclick=gift;$('.bouquet').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();gift()}}}
@@ -36,6 +37,37 @@ function shell(body){app.innerHTML='<div class="layout"><button type="button" id
  sidebar.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>closeMenu()));
  sidebar.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeMenu(true)}};
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
+const firstNote=[
+ 'One of my biggest fears is that someday, when life gets a little too heavy, you might find yourself facing everything alone, and I won’t be able to be there beside you.',
+ 'So, I spent the past few days creating this little space especially for you.',
+ 'Every little detail, every flower, every letter, and every word was put here with you in mind.',
+ 'I know this could never replace having someone beside you, but I hope it brings you a little comfort on the days when you need it most.',
+ 'Tell me about your day, collect your little memories, open a letter, or talk to Nela whenever you feel like it.',
+ 'I hope that, even when I cannot be there, life will still surround you with kindness, warmth, and people who genuinely care about you.',
+ 'You deserve to feel heard, understood, and appreciated.',
+ 'Welcome to Even When. A little something I made, simply because you matter to me.'
+];
+let firstNoteSeenInSession=false;
+function firstNoteKey(){return 'even-when:first-letter:'+session?.user?.id}
+function firstNoteSeen(){if(firstNoteSeenInSession||profile.first_letter_seen_at)return true;try{return localStorage.getItem(firstNoteKey())==='1'}catch{return false}}
+async function acknowledgeFirstNote(){
+ firstNoteSeenInSession=true;try{localStorage.setItem(firstNoteKey(),'1')}catch{}
+ if(Object.prototype.hasOwnProperty.call(profile,'first_letter_seen_at')){try{const result=await api('/rest/v1/rpc/acknowledge_first_letter','POST',{});if(result===true)profile.first_letter_seen_at=new Date().toISOString()}catch{toast('Your letter is saved on this device.')}} 
+}
+function firstLetter(){
+ const isFirst=!firstNoteSeen();
+ shell('<section class="first-letter-page"><div class="first-letter-stage"><div class="first-envelope" aria-hidden="true"><div class="first-envelope-flap"></div><span>♡</span></div><img class="first-nest" src="'+assetRoot+'assets/nest.png" alt="Nest"><img class="first-flowers" src="'+assetRoot+'assets/bouquet.png" alt="Flowers for The Painite"></div><article class="card first-letter-card"><div class="eyebrow">A LITTLE PIECE OF ME</div><h1>Dear The Painite,</h1><div id="first-letter-message" class="first-letter-message">'+firstNote.map((t,i)=>'<p class="'+(i===firstNote.length-1?'first-note-final':'')+'" data-first-paragraph="'+i+'">'+esc(t)+'</p>').join('')+'</div><p class="first-signature">With love,<br><strong>Nest. ♡</strong></p><div class="first-letter-actions"><button id="first-letter-continue">Let’s Make Some Little Memories ♡</button><button type="button" class="ghost" id="first-letter-skip" hidden>Show full letter</button></div></article></section>');
+ const current=$('#first-letter-message'),paragraphs=[...current.querySelectorAll('[data-first-paragraph]')],skip=$('#first-letter-skip');
+ let timer=null;
+ function showAll(){clearInterval(timer);paragraphs.forEach((p,i)=>p.textContent=firstNote[i]);skip.hidden=true}
+ if(isFirst&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  paragraphs.forEach((p,i)=>{p.setAttribute('aria-label',firstNote[i]);p.textContent=''});
+  skip.hidden=false;let line=0,pos=0;
+  timer=setInterval(()=>{if(!current.isConnected){clearInterval(timer);return}pos+=3;paragraphs[line].textContent=firstNote[line].slice(0,pos);if(pos>=firstNote[line].length){line++;pos=0;if(line>=firstNote.length)showAll()}},24);
+ }
+ skip.onclick=showAll;
+ $('#first-letter-continue').onclick=async e=>{showAll();e.currentTarget.disabled=true;await acknowledgeFirstNote();go('home')};
+}
 function greetingAt(now=new Date()){
  const h=now.getHours();return h>=5&&h<12?['A LITTLE SUNSHINE','Good morning, sleepyhead.','A fresh little day is beginning. I hope you find something lovely to smile about this morning.']:h>=12&&h<17?['A LITTLE AFTERNOON PAUSE','Good afternoon, lovely.','How is your day going? Take a little pause, enjoy something refreshing, and be kind to yourself.']:h>=17&&h<21?['A LITTLE EVENING WARMTH','Good evening, lovely.','The day is slowing down. I hope you find a peaceful moment to unwind and appreciate what you managed today.']:['A LITTLE MOONLIGHT','Good night, dear.','It is time to let the world slow down. Whatever today brought, you deserve a gentle moment of rest.'];
 }
@@ -115,13 +147,13 @@ function nelaError(err){
 }
 function nela(){
  const avatar='<img class="nela-avatar" src="'+assetRoot+'assets/nela.png" alt="Nela">';
- const greeting={role:'assistant',content:'Hi, I’m Nela. ♡ You can tell me as much or as little as you like. How are you feeling today?'};
+ const greeting={role:'assistant',content:'Hi, The Painite. ♡ I’m Nela. You can tell me as much or as little as you like. How are you feeling today?'};
  const bubbles=[greeting,...chat].map(m=>{
   const user=m.role==='user';
-  return '<div class="nela-message '+(user?'from-user':'from-nela')+'">'+(user?'':avatar)+'<div class="nela-message-content"><span class="nela-sender">'+(user?'You':'Nela · AI')+'</span><div class="bubble '+(user?'user':'')+'">'+esc(m.content)+(m.sources?.length?'<details class="nela-sources"><summary>A little thought behind this</summary><small>'+esc(m.sources.join(' • '))+'</small></details>':'')+'</div></div></div>';
+  return '<div class="nela-message '+(user?'from-user':'from-nela')+'">'+(user?'':avatar)+'<div class="nela-message-content"><span class="nela-sender">'+(user?'The Painite':'Nela · AI')+'</span><div class="bubble '+(user?'user':'')+'">'+esc(m.content)+(m.sources?.length?'<details class="nela-sources"><summary>A little thought behind this</summary><small>'+esc(m.sources.join(' • '))+'</small></details>':'')+'</div></div></div>';
  }).join('');
  shell('<section class="nela-page"><header class="nela-title"><div><div class="eyebrow">YOUR LITTLE COMPANION</div><h1>Meet Nela<span> ♡</span></h1><p class="muted">A gentle space for your thoughts, created by Nest.</p></div></header>'+
- '<div class="nela-workspace"><aside class="nela-profile"><div class="nela-portrait"><span class="nela-sparkle sparkle-one">✦</span><span class="nela-sparkle sparkle-two">♡</span><img src="'+assetRoot+'assets/nela.png" alt="Nela’s illustrated character"></div><div class="nela-profile-copy"><span class="eyebrow">MADE WITH CARE</span><h2>Hey, lovely.</h2><p>Take your time. Whatever is on your mind, we can explore it together.</p><span class="nela-ai-label">✦ AI companion</span><p class="nela-profile-note">I’m Nela, an AI, not Nest or a therapist.</p></div></aside>'+
+ '<div class="nela-workspace"><aside class="nela-profile"><div class="nela-portrait"><span class="nela-sparkle sparkle-one">✦</span><span class="nela-sparkle sparkle-two">♡</span><img src="'+assetRoot+'assets/nela.png" alt="Nela’s illustrated character"></div><div class="nela-profile-copy"><span class="eyebrow">MADE WITH CARE</span><h2>Hey, The Painite.</h2><p>Take your time. Whatever is on your mind, we can explore it together.</p><span class="nela-ai-label">✦ AI companion</span><p class="nela-profile-note">I’m Nela, an AI, not Nest or a therapist.</p></div></aside>'+
  '<section class="nela-chat-panel" aria-label="Conversation with Nela"><header class="nela-chat-header">'+avatar+'<div><strong>Nela</strong><small>AI companion · listening space</small></div><span class="nela-ai-label">✦ AI</span></header>'+
  '<div class="nela-mode-area"><span class="nela-mode-label">What would feel helpful right now?</span><div class="nela-modes">'+nelaModes.map(([x,emoji])=>'<button type="button" data-mode="'+esc(x)+'" aria-pressed="'+(x===mode)+'" class="'+(x===mode?'selected':'')+'"><span aria-hidden="true">'+emoji+'</span> '+esc(x)+'</button>').join('')+'</div></div>'+
  '<div class="nela-conversation" id="chat" role="log" aria-live="polite">'+bubbles+(nelaPending?'<div class="nela-message from-nela">'+avatar+'<div class="nela-message-content"><span class="nela-sender">Nela · AI</span><div class="bubble nela-thinking"><i></i><i></i><i></i><span>Thinking of a thoughtful reply…</span></div></div></div>':'')+'</div>'+
@@ -135,14 +167,14 @@ function nela(){
  form.onsubmit=async e=>{
   e.preventDefault();const text=input.value.trim();if(!text||nelaPending)return;
   const originalSession=session,requestMode=mode;nelaDraft='';chat.push({role:'user',content:text});nelaPending=true;nela();
-  try{const r=await api('/functions/v1/'+encodeURIComponent(cfg.nelaFunction||'smart-responder'),'POST',{messages:chat.slice(-8).map(({role,content})=>({role,content})),mode:requestMode});if(session!==originalSession)return;if(typeof r?.reply!=='string'||!r.reply.trim()){const e=Error('Invalid AI response');e.status=503;e.code='INVALID_REPLY';throw e}chat.push({role:'assistant',content:r.reply,sources:r.sources})}
+  try{const r=await api('/functions/v1/'+encodeURIComponent(cfg.nelaFunction||'smart-responder'),'POST',{messages:chat.slice(-8).map(({role,content})=>({role,content})),mode:requestMode});if(session!==originalSession)return;if(typeof r?.reply!=='string'||!r.reply.trim()){const e=Error('Invalid AI response');e.status=503;e.code='INVALID_REPLY';throw e}chat.push({role:'assistant',content:cleanText(r.reply),sources:Array.isArray(r.sources)?r.sources.map(cleanText):[]})}
   catch(err){if(session!==originalSession)return;console.warn('[Even When] Nela request failed:',cfg.nelaFunction||'smart-responder',err?.status||'network',err?.code||'');chat.push({role:'assistant',content:nelaError(err)})}
   finally{if(session===originalSession){nelaPending=false;if(location.hash==='#nela'&&authenticated()){nela();$('#message').focus()}}}
  };
 }
 async function journal(){shell(heading('Dear diary','A quiet place for your thoughts. Your journal is private by default.')+'<form class="card" id="journal-form"><div class="field"><label>Dear me…</label><textarea id="journal-text" placeholder="Today I want to remember…" required maxlength="4000"></textarea></div><button>Keep this close</button></form><div class="section"><h2>Your pages</h2><div class="card">'+entries.filter(e=>e.kind==='journal').map(e=>'<div class="entry"><small>'+esc(new Date(e.created_at).toLocaleString())+'</small><p>'+esc(e.text)+'</p><button class="ghost" data-delete="'+e.id+'">Delete entry</button></div>').join('')+'</div></div>');$('#journal-form').onsubmit=async e=>{e.preventDefault();try{await addEntry('journal',$('#journal-text').value.trim(),null,'',false);journal()}catch(err){toast(err.message)}};bindDelete()}
 function bindDelete(){document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this little moment permanently?'))return;try{const e=entries.find(x=>x.id===b.dataset.delete);if(live){if(e.photo_path){const r=await fetch(cfg.supabaseUrl+'/storage/v1/object/moments/'+e.photo_path,{method:'DELETE',headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+session.access_token}});if(!r.ok)throw Error('Could not delete the picture.')}await api('/rest/v1/entries?id=eq.'+e.id,'DELETE')}entries=entries.filter(x=>x!==e);document.querySelectorAll('.dialog').forEach(d=>d.remove());if(live)letters=await api('/rest/v1/letters?select=*&order=created_at.desc');render()}catch(err){toast(err.message)}})}
-async function memories(journey=false){if(!journey)return trackingGallery();const list=entries.filter(e=>e.kind==='check'&&(!live||e.user_id===session.user.id));shell(heading(journey?'Your journey':'Our little memories',journey?'Every small step matters. No scores, no pressure.':'Ordinary moments can become beautiful memories.')+(journey?'<div class="grid"><div class="card"><h2>'+list.length+'</h2>Little moments kept</div><div class="card"><h2>'+esc(list[0]?.mood||'—')+'</h2>Latest shared feeling</div></div>':'')+'<div class="grid">'+(list.length?list.map(e=>'<article class="card"><small>'+esc(new Date(e.created_at).toLocaleDateString())+'</small><h3>'+esc(e.mood||'A little moment')+'</h3>'+(e.preview?'<img class="preview" src="'+e.preview+'" alt="Your moment">':e.photo_path?'<img class="preview" data-photo="'+esc(e.photo_path)+'" alt="Your moment">':'')+'<p>'+esc(e.text)+'</p><small>'+ (e.shared?'Shared with Nest':'Private')+'</small><br><button class="ghost" data-delete="'+e.id+'">Delete entry</button></article>').join(''):'<div class="card"><p>Your story begins whenever you are ready.</p><button data-go="check">Keep a little moment</button></div>')+'</div>');bindDelete();for(const img of document.querySelectorAll('[data-photo]')){try{const r=await api('/storage/v1/object/sign/moments/'+img.dataset.photo,'POST',{expiresIn:60});img.src=cfg.supabaseUrl+'/storage/v1'+r.signedURL}catch{img.hidden=true}}}
+async function memories(journey=false){if(!journey)return trackingGallery();const list=entries.filter(e=>e.kind==='check'&&(!live||e.user_id===session.user.id));shell(heading(journey?'Your journey':'Our little memories',journey?'Every small step matters. No scores, no pressure.':'Ordinary moments can become beautiful memories.')+(journey?'<div class="grid"><div class="card"><h2>'+list.length+'</h2>Little moments kept</div><div class="card"><h2>'+esc(list[0]?.mood||'Not recorded')+'</h2>Latest shared feeling</div></div>':'')+'<div class="grid">'+(list.length?list.map(e=>'<article class="card"><small>'+esc(new Date(e.created_at).toLocaleDateString())+'</small><h3>'+esc(e.mood||'A little moment')+'</h3>'+(e.preview?'<img class="preview" src="'+e.preview+'" alt="Your moment">':e.photo_path?'<img class="preview" data-photo="'+esc(e.photo_path)+'" alt="Your moment">':'')+'<p>'+esc(e.text)+'</p><small>'+ (e.shared?'Shared with Nest':'Private')+'</small><br><button class="ghost" data-delete="'+e.id+'">Delete entry</button></article>').join(''):'<div class="card"><p>Your story begins whenever you are ready.</p><button data-go="check">Keep a little moment</button></div>')+'</div>');bindDelete();for(const img of document.querySelectorAll('[data-photo]')){try{const r=await api('/storage/v1/object/sign/moments/'+img.dataset.photo,'POST',{expiresIn:60});img.src=cfg.supabaseUrl+'/storage/v1'+r.signedURL}catch{img.hidden=true}}}
 let galleryMonth='';
 function trackingGallery(){
  const own=entries.filter(e=>e.kind==='check'&&e.photo_path&&e.user_id===session.user.id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
@@ -157,7 +189,7 @@ function trackingGallery(){
  const images=new Map();
  for(const img of document.querySelectorAll('[data-gallery-photo]')){
   const item=own.find(e=>e.id===img.dataset.galleryPhoto);if(!item)continue;
-  api('/storage/v1/object/sign/moments/'+item.photo_path,'POST',{expiresIn:300}).then(r=>{if(!img.isConnected)return;const url=cfg.supabaseUrl.replace(/\/$/,'')+'/storage/v1'+r.signedURL;images.set(item.id,url);img.src=url}).catch(()=>{if(img.isConnected)img.alt='Photo unavailable — please try again.'});
+  api('/storage/v1/object/sign/moments/'+item.photo_path,'POST',{expiresIn:300}).then(r=>{if(!img.isConnected)return;const url=cfg.supabaseUrl.replace(/\/$/,'')+'/storage/v1'+r.signedURL;images.set(item.id,url);img.src=url}).catch(()=>{if(img.isConnected)img.alt='Photo unavailable · please try again.'});
  }
  document.querySelectorAll('[data-gallery]').forEach(b=>b.onclick=async()=>{
   const item=own.find(e=>e.id===b.dataset.gallery);if(!item)return;
@@ -172,7 +204,7 @@ function dailyPage(kind,now=new Date()){
  document.querySelectorAll('[data-daily]').forEach(b=>b.onclick=()=>{const item=items[Number(b.dataset.daily)],content=dailyMessage(item,index);modal(content.title,'<p>'+esc(content.body)+'</p><p class="muted">With care ♡</p>')});
 }
 function joys(){dailyPage('joys')}
-function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><button id="export" class="secondary">Download my own entries</button> <button id="signout" class="ghost">See you again soon</button><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 13</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
+function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><button id="export" class="secondary">Download my own entries</button> <button id="signout" class="ghost">See you again soon</button><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 15</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
 async function creator(){if(!authenticated()||profile.role!=='creator'){go('creator-login');return}shell(heading('Creator studio','A little space for Nest to prepare new letters.')+'<form class="card" id="letter-form"><div class="field"><label>Letter title</label><input id="title" required maxlength="120"></div><div class="field"><label>Your own words</label><textarea id="body" required maxlength="5000"></textarea></div><button>Save a little letter</button></form><div class="section"><h2>Shared moments</h2><div class="card">'+entries.filter(e=>e.shared).map(e=>'<div class="entry"><small>'+esc(new Date(e.created_at).toLocaleString())+'</small>'+(e.preview?'<img class="preview" src="'+e.preview+'" alt="Shared moment">':e.photo_path?'<img class="preview" data-photo="'+esc(e.photo_path)+'" alt="Shared moment">':'')+'<p>'+esc(e.text)+'</p></div>').join('')+'</div></div>');for(const img of document.querySelectorAll('[data-photo]')){try{const r=await api('/storage/v1/object/sign/moments/'+img.dataset.photo,'POST',{expiresIn:60});img.src=cfg.supabaseUrl+'/storage/v1'+r.signedURL}catch{img.hidden=true}};$('#letter-form').onsubmit=async e=>{e.preventDefault();const l={title:$('#title').value.trim(),body:$('#body').value.trim()};try{if(live)await api('/rest/v1/letters','POST',l);letters.unshift(l);toast('Your little letter is ready.');e.target.reset()}catch(err){toast(err.message)}}}
 function login(role='recipient'){
  const creatorLogin=role==='creator'&&adminArea;
@@ -196,7 +228,7 @@ function login(role='recipient'){
    await load();if(!form.isConnected){clearSession();return}
    session.deadline=Date.now()+Math.max(0,(Number(result.expires_in)||3600)-30)*1000;
    expiryTimer=setTimeout(()=>{clearSession();go(creatorLogin?'creator-login':'login');toast('Your session has ended. Please sign in again.')},Math.max(0,session.deadline-Date.now()));
-   go(creatorLogin?'creator':'home');
+   go(creatorLogin?'creator':firstNoteSeen()?'home':'first-letter');
   }catch(err){clearSession();error.textContent=err.message.startsWith('This invitation')?err.message:'We could not open your little space. Please check your email and password.';error.hidden=false;submit.disabled=false;submit.textContent=creatorLogin?'Open my creator dashboard ♡':'Open my little space ♡'}
  }
 }
@@ -215,11 +247,11 @@ function render(){
  if(page==='welcome')return welcome();
  if(page==='creator'||page==='creator-login')return go(authenticated()&&profile.role==='recipient'?'home':'login');
  if(page==='login'){
-  if(authenticated()&&profile.role==='recipient')return go('home');
+  if(authenticated()&&profile.role==='recipient')return go(firstNoteSeen()?'home':'first-letter');
   if(session)clearSession();
   return login('recipient');
  }
  if(!authenticated()||profile.role!=='recipient'){clearSession();return go('login')}
- return ({home,check,letters:()=>letterPage(),open:()=>letterPage(true),nela,journal,memories:()=>memories(),journey:()=>memories(true),joys,settings}[page]||home)()
+ return ({home,'first-letter':firstLetter,check,letters:()=>letterPage(),open:()=>letterPage(true),nela,journal,memories:()=>memories(),journey:()=>memories(true),joys,settings}[page]||home)()
 }
 window.addEventListener('hashchange',render);render();let lastDay=localDay();function updateClock(){if(page==='home')refreshGreeting();const day=localDay();if(day!==lastDay){lastDay=day;if(authenticated()&&['open','joys'].includes(page))dailyPage(page==='open'?'open':'joys')}}setInterval(updateClock,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateClock()});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register(assetRoot+'sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});

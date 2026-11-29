@@ -21,6 +21,6 @@ function dailyIndex(date=new Date()){return ((localDay(date)-Date.UTC(2026,0,1)/
 function dailyMessage(category,index){
  // 365 distinct pairs of openings/actions/endings, guaranteed unique title and message.
  const n=((index%365)+365)%365,a=n%5,b=Math.floor(n/5)%5,c=Math.floor(n/25);
- return {title:category.theme+' · '+frames[c]+' — '+['Gentle','Soft','Warm','Quiet','Tender'][a]+' '+['Light','Bloom','Breeze','Sunshine','Starlight'][b],body:category.starts[a]+' '+category.actions[b]+' '+endings[c]};
+ return {title:category.theme+' · '+frames[c]+' · '+['Gentle','Soft','Warm','Quiet','Tender'][a]+' '+['Light','Bloom','Breeze','Sunshine','Starlight'][b],body:category.starts[a]+' '+category.actions[b]+' '+endings[c]};
 }
 export {collections,dailyIndex,dailyMessage,localDay};

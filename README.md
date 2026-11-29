@@ -32,3 +32,6 @@ The seed contains 14 brief original English notes from readable uploaded PDFs an
 
 ## Daily content and gallery
 Open When contains six categories and Little Joys contains four. Each has 365 unique combinations of category-specific opening, action, and closing text, with rotating titles (3,650 messages total). The same day's content is consistent and changes at local midnight; cycles repeat after 365 days. Home uses device-local date/time and updates every second. Our Little Memories displays authenticated user's private check-in photos grouped by date and filterable by month; photos are fetched with temporary signed URLs. No database changes are required.
+
+## First-login welcome letter
+Existing projects: run supabase/migrations/first_letter.sql in SQL Editor to remember acknowledgement across devices; without migration the app remembers it per browser and account. The letter is shown on the first recipient login after this update and is available again from the sidebar. Creator remains unaffected. Redeploy smart-responder to avoid U+2014 in AI responses; the frontend also sanitizes displayed text.

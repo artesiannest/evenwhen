@@ -29,3 +29,17 @@ alter table public.ai_usage enable row level security;
 create function public.take_ai_quota() returns boolean language plpgsql security definer set search_path='' as $$declare n integer;begin if not public.is_member() then return false;end if;insert into public.ai_usage(user_id,day,calls) values(auth.uid(),current_date,1) on conflict(user_id,day) do update set calls=public.ai_usage.calls+1 where public.ai_usage.calls<30 returning calls into n;return n is not null;end$$;
 revoke all on function public.take_ai_quota() from public; grant execute on function public.take_ai_quota() to authenticated;
 insert into public.letters(title,body) values ('For an ordinary day','Even the quietest moments of your life are worth remembering. I hope you find a little joy in the ordinary today.'),('Just because','There does not have to be a special occasion to remind someone they matter.'),('Before you sleep','May tonight be gentle with your thoughts.');
+
+-- First-login letter account-level acknowledgement.
+alter table public.profiles add column if not exists first_letter_seen_at timestamptz;
+create or replace function public.acknowledge_first_letter()
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null then return false; end if;
+ update public.profiles set first_letter_seen_at=coalesce(first_letter_seen_at,now())
+ where id=auth.uid() and role='recipient';
+ return found;
+end;
+$$;
+revoke all on function public.acknowledge_first_letter() from public;
+grant execute on function public.acknowledge_first_letter() to authenticated;
