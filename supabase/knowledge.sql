@@ -14,3 +14,7 @@ insert into public.knowledge(source,topics,note) values
 ('Aidh al-Qarni (2004 Indonesian edition) · La Tahzan','sadness hope grief patience faith','Offer hope and patience without minimizing sadness. Faith-based reflections should only be offered if welcomed by the recipient.'),
 ('Hidayat, Cahyawulan & Alfan (2019) · Karier: Teori dan Aplikasi dalam Bimbingan dan Konseling Komprehensif [publisher synopsis]','career planning education job development','Career planning is broader than one job and can begin with exploration, education and individual planning. This note is based on the accessible synopsis, not a full-text review.'),
 ('Dayana & Marbun (2018) · Motivasi Kehidupan [publisher synopsis]','motivation failure setbacks hope life','Setbacks can be opportunities to learn without forcing optimism; recovery can take time. This note is based on the accessible synopsis, not a full-text review.');
+-- Reviewed OCR excerpt, not a full-book review.
+insert into public.knowledge(source,topics,note)
+select 'Ahmad Rifa’i Rif’an · Hidup Sekali, Berarti, Lalu Mati [selected opening pages]','meaning purpose self worth uniqueness life contribution','The opening pages emphasize individual uniqueness and meaningful contribution. Encourage reflecting on personal values and small helpful actions without implying that a person must achieve something to deserve worth. Do not reproduce the book’s unsupported numerical claims.'
+where not exists(select 1 from public.knowledge where source like 'Ahmad Rifa’i Rif’an%');
