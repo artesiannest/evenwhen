@@ -1,4 +1,4 @@
-import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=8';
+import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=9';
 const $=s=>document.querySelector(s), app=$('#app'), cfg=window.EVEN_WHEN||{}, live=!!(/^https:\/\/[^/]+\.supabase\.co\/?$/.test(cfg.supabaseUrl||'')&&cfg.supabaseAnonKey);
 const adminArea=document.body.dataset.area==='admin', assetRoot=adminArea?'../':'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -14,7 +14,7 @@ const builtLetters=[
 const openLetters=[['You need a hug','Imagine a warm hug and take one slow breath. You deserve tenderness, even when words feel difficult.'],['You miss me','Distance can feel heavy. I hope we can share a real conversation when we are both able.'],['You feel lonely','You deserve meaningful connection. If you feel up to it, reach out to someone you trust.'],['Your thoughts get too loud','Try naming one thing you know for sure and one small thing you can do now. You do not need to solve it all.'],['You doubt yourself','One difficult moment does not define you. Remember something you have learned, even if it feels small.'],['You are proud of yourself','Pause and enjoy this little victory. Your effort is worth celebrating.']];
 const toast=t=>{const el=$('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',3500)};
 function modal(title,body){const d=document.createElement('div');d.className='dialog';d.innerHTML='<div class="card"><div class="eyebrow">A little note</div><h2>'+esc(title)+'</h2>'+body+'<button class="secondary" id="close-modal">Close gently</button></div>';document.body.append(d);d.querySelector('#close-modal').onclick=()=>d.remove()}
-async function api(path,method='GET',body,extra={}){const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+path,{method,headers:{apikey:cfg.supabaseAnonKey,...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{}),'Content-Type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error('The connection needs a little attention ('+r.status+').');return r.status===204?null:r.json()}
+async function api(path,method='GET',body,extra={}){const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+path,{method,headers:{apikey:cfg.supabaseAnonKey,...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{}),'Content-Type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){const err=Error('The connection needs a little attention ('+r.status+').');err.status=r.status;try{const data=await r.json();err.code=typeof data.code==='string'?data.code:''}catch{}throw err}return r.status===204?null:r.json()}
 async function load(){if(!live||!session)return;[entries,letters]=await Promise.all([api('/rest/v1/entries?select=*&order=created_at.desc'),api('/rest/v1/letters?select=*&order=created_at.desc')]);const p=await api('/rest/v1/profiles?select=*&id=eq.'+session.user.id);profile=p[0]||{};if(!profile.role)throw Error('Private invitation required')}
 function clearSession(){clearTimeout(expiryTimer);session=null;profile={};entries=[];letters=[];chat=[];nelaPending=false;nelaDraft='';previewPhoto=null;mood='';document.querySelectorAll('.dialog').forEach(d=>d.remove())}
 function authenticated(){return live&&!!session?.access_token&&['recipient','creator'].includes(profile.role)&&Date.now()<session.deadline}
@@ -72,6 +72,11 @@ function check(){
 }
 function letterPage(open=false){if(open)return dailyPage('open');const unlocked=profile.role==='creator'||entries.some(e=>e.kind==='check'&&e.text&&(e.photo_path||e.preview));const list=open?openLetters:live?(unlocked?letters.map(l=>[l.title,l.body,l.id]):[['A special letter','']]):[...builtLetters,...letters.map(l=>[l.title,l.body])];shell(heading(open?'Open when…':'Letters for you',open?'A few gentle words for the moments you need them.':'A little bit of warmth, folded into an envelope.')+(!open&&!unlocked?'<div class="notice">A special letter is waiting. Share a picture and story if you feel comfortable. <button data-go="check">Share a little moment</button></div>':'')+'<div class="grid">'+list.map(([t,d],i)=>'<article class="card letter"><div class="seal">'+(open||unlocked?'✉':'♡')+'</div><h3>'+esc(t)+'</h3><p>'+ (open||unlocked?'A little note, just for you.':'An unopened letter waiting patiently.')+'</p><button class="secondary" data-letter="'+i+'" '+(!open&&!unlocked?'disabled':'')+'>'+(open||unlocked?'Open gently':'Still tucked away')+'</button></article>').join('')+'</div>');document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{const [t,d]=list[Number(b.dataset.letter)];modal(t,'<p>'+esc(d).replaceAll('\n','<br>')+'</p><p class="muted">With care ♡</p>')})}
 const nelaModes=[['Just listen','💗'],['Give me advice','💡'],['Make me smile','🌷'],['Help me reflect','🌙'],['Career thoughts','🌱']];
+function nelaError(err){
+ const status=err?.status, code=err?.code;
+ const known={401:'Please sign in again and try once more.',403:'Your invitation could not be verified. Please check your account setup.',404:'The AI service could not be found. Please check the Edge Function deployment.',429:'The daily AI limit or service rate limit has been reached. Please try again later.',500:'The AI service encountered a configuration error. Please check Edge Function logs.',503:'The AI provider is temporarily unavailable. Please check the Groq configuration and function logs.'};
+ return 'I’m having trouble connecting right now. '+(known[status]||'Please check your connection and try again.')+(status?' (HTTP '+status+(code&&/^[A-Z_]{1,60}$/.test(code)?' · '+code:'')+')':' (Connection error)');
+}
 function nela(){
  const avatar='<img class="nela-avatar" src="'+assetRoot+'assets/nela.png" alt="Nela">';
  const greeting={role:'assistant',content:'Hi, I’m Nela. ♡ You can tell me as much or as little as you like. How are you feeling today?'};
@@ -94,8 +99,8 @@ function nela(){
  form.onsubmit=async e=>{
   e.preventDefault();const text=input.value.trim();if(!text||nelaPending)return;
   const originalSession=session,requestMode=mode;nelaDraft='';chat.push({role:'user',content:text});nelaPending=true;nela();
-  try{const r=await api('/functions/v1/nela','POST',{messages:chat.slice(-8).map(({role,content})=>({role,content})),mode:requestMode});if(session!==originalSession)return;chat.push({role:'assistant',content:r.reply,sources:r.sources})}
-  catch{if(session!==originalSession)return;chat.push({role:'assistant',content:'I’m having trouble connecting right now. Your thoughts still matter. Please try again later.'})}
+  try{const r=await api('/functions/v1/'+encodeURIComponent(cfg.nelaFunction||'nela'),'POST',{messages:chat.slice(-8).map(({role,content})=>({role,content})),mode:requestMode});if(session!==originalSession)return;if(typeof r?.reply!=='string'||!r.reply.trim()){const e=Error('Invalid AI response');e.status=503;e.code='INVALID_REPLY';throw e}chat.push({role:'assistant',content:r.reply,sources:r.sources})}
+  catch(err){if(session!==originalSession)return;chat.push({role:'assistant',content:nelaError(err)})}
   finally{if(session===originalSession){nelaPending=false;if(location.hash==='#nela'&&authenticated()){nela();$('#message').focus()}}}
  };
 }
