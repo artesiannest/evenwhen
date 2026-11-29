@@ -10,7 +10,7 @@ Open the folder through a static HTTP server (e.g. `python -m http.server 8080`)
    ```sql
    insert into public.profiles(id,role) values ('CREATOR-USER-UUID','creator'),('RECIPIENT-USER-UUID','recipient');
    ```
-3. Copy your project URL and public anon key into config.js. Never use a service role key in the frontend.
+3. Copy your full project URL (https://PROJECT-REF.supabase.co) and public publishable key or legacy anon key into config.js. The supplied project URL and publishable key are prefilled in config.js. Never use a service role key in the frontend.
 4. Install Supabase CLI, log in and link to your project. Set the Groq key in Edge Function secrets:
    ```sh
    supabase secrets set GROQ_API_KEY=YOUR_KEY
