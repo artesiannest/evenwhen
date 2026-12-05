@@ -1,4 +1,4 @@
-import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=22';
+import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=24';
 const $=s=>document.querySelector(s), app=$('#app'), cfg=window.EVEN_WHEN||{}, live=!!(/^https:\/\/[^/]+\.supabase\.co\/?$/.test(cfg.supabaseUrl||'')&&cfg.supabaseAnonKey);
 const adminArea=document.body.dataset.area==='admin', assetRoot=adminArea?'../':'';
 const cleanText=s=>String(s??'').replace(/\s*\u2014\s*/g,', ');
@@ -285,7 +285,7 @@ function sharedNotesPage(){
  shell(heading('Shared notes','A little space to send something directly to Nest.')+'<div class="card"><p>Write something you would like to share. Only the notes you send and moments you choose to share appear in Creator Studio.</p><form id="send-general-note"><div class="field"><label for="general-note">A note for Nest</label><textarea id="general-note" maxlength="4000" required placeholder="Something I would like Nest to know…"></textarea></div><button type="submit">Send this note to Nest ♡</button></form></div><section class="card section"><h2>Sent notes</h2><div id="shared-note-list">Loading…</div></section><section class="card section"><h2>Shared moments</h2><p class="muted">Review which existing moments Nest can see. You can change this at any time.</p>'+entries.filter(e=>e.kind==='check'&&e.user_id===session.user.id).map(e=>'<div class="entry"><small>'+esc(new Date(e.created_at).toLocaleString())+' · '+(e.shared?'Shared':'Private')+'</small><p>'+esc(e.text)+'</p>'+shareControl(e)+'</div>').join('')+'</section>');
  loadSharedNotes();bindSharing();$('#send-general-note').onsubmit=async e=>{e.preventDefault();const field=$('#general-note');if(await sendNote('note',field.value)){field.value='';loadSharedNotes()}};
 }
-function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><div class="row account-actions"><button id="export" class="secondary">Download my own entries</button><button id="signout" class="ghost">See you again soon</button></div><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 22</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
+function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><div class="row account-actions"><button id="export" class="secondary">Download my own entries</button><button id="signout" class="ghost">See you again soon</button></div><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 24</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
 const creatorGroups=[
  ['WORKSPACE',[['creator','⌂','Overview']]],
  ['USER CONTENT',[['creator-inbox','✉','Shared inbox'],['creator-moments','♡','Daily stories'],['creator-gallery','▧','Photo gallery'],['creator-moods','☀','Mood tracking']]],
@@ -415,17 +415,76 @@ function gameHttpsUrl(value) {
  } catch { return ''; }
 }
 
+const gameCoverTypes = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const maxGameCoverSize = 5 * 1024 * 1024;
+
+function gameCoverMime(file) {
+ const type = file.type.toLowerCase();
+ if (Object.hasOwn(gameCoverTypes, type)) return type;
+ if (type && type !== 'application/octet-stream') return '';
+ const extension = file.name.split('.').pop().toLowerCase();
+ return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'})[extension] || '';
+}
+
+function gameCoverError(file) {
+ if (!gameCoverMime(file)) return 'Choose a JPG, PNG or WebP image. If you selected HEIC, export it as JPG first.';
+ if (!file.size || file.size > maxGameCoverSize) return 'Choose a non-empty image no larger than 5 MB.';
+ return '';
+}
+
+function gameRequestError(error, stage) {
+ const status = Number(error.status);
+ const code = typeof error.code === 'string' && /^[A-Za-z0-9_]+$/.test(error.code) ? error.code : '';
+ const details = status ? ' (HTTP '+status+(code ? ', '+code : '')+')' : '';
+ if (status === 401) return 'Your session has expired. Sign in to Creator Studio again.'+details;
+ if (status === 403 || code === '42501' || code === 'AccessDenied') return 'Creator access was denied during '+stage+'. Check the Creator role and the policies in games_cover_upload.sql.'+details;
+ if (status === 404 || code === 'NoSuchBucket' || code === '42P01' || code === '42703' || code === 'PGRST204' || code === 'PGRST205') return 'Games setup is incomplete. Run games_cover_upload.sql in Supabase SQL Editor, then reload.'+details;
+ if (status === 413 || code === 'EntityTooLarge') return 'The cover exceeds the upload limit. Choose an image under 5 MB.'+details;
+ if (status === 415 || code === 'InvalidMimeType') return 'Storage rejected the image format. Choose JPG, PNG or WebP.'+details;
+ if (status) return 'Could not finish '+stage+'. Try again.'+details;
+ if (error instanceof TypeError) return 'Could not reach Supabase during '+stage+'. Check your connection and try again.';
+ return error.message || 'Could not finish '+stage+'. Try again.';
+}
+
+async function uploadGameCover(file, mime, token, path) {
+ const request = new FormData();
+ request.append('cacheControl','3600');
+ request.append('file',file.type === mime ? file : new Blob([file],{type:mime}),path);
+ const response = await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/game-covers/'+encodeURIComponent(path),{
+  method:'POST',
+  headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+token,'x-upsert':'false'},
+  body:request
+ });
+ if (response.ok) return;
+ const result = await response.json().catch(()=>null);
+ const error = Error('Cover upload failed.');
+ error.status = Number(result?.statusCode) || response.status;
+ error.code = result?.code || result?.error;
+ throw error;
+}
+
+async function removeGameCover(path, token) {
+ if (!path) return;
+ try {
+  await api('/storage/v1/object/game-covers','DELETE',{prefixes:[path]},{Authorization:'Bearer '+token});
+ } catch {
+  console.warn('An unused game cover could not be removed.');
+ }
+}
+
 function gameCard(game, editable) {
  const cover = gameHttpsUrl(game.cover_url);
  const link = gameHttpsUrl(game.game_url);
- const coverImage = cover ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
+ const coverImage = game.cover_path
+  ? '<img data-game-cover="'+esc(game.cover_path)+'" alt="" hidden loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+  : cover ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
  const gameButton = link ? '<a class="game-play" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Play game ↗</a>' : '<span class="muted">Game link unavailable</span>';
  const actions = editable ? '<button type="button" class="secondary" data-game-edit="'+esc(game.id)+'">Edit</button><button type="button" class="ghost" data-game-delete="'+esc(game.id)+'">Delete</button>' : '';
  return '<article class="card game-card"><div class="game-cover"><span aria-hidden="true">🎮</span>'+coverImage+'</div><div class="game-info"><h2>'+esc(game.title)+'</h2><div class="row">'+gameButton+actions+'</div></div></article>';
 }
 
 function gameForm(game) {
- return '<form id="game-form" class="card game-form"><h2>'+(game ? 'Edit game' : 'Add a game')+'</h2><div class="field"><label for="game-title">Game title</label><input id="game-title" required maxlength="120" value="'+esc(game?.title || '')+'"></div><div class="field"><label for="game-cover">Cover image URL</label><input id="game-cover" type="url" required maxlength="2048" placeholder="https://…" value="'+esc(game?.cover_url || '')+'"></div><div class="field"><label for="game-url">Game access URL</label><input id="game-url" type="url" required maxlength="2048" placeholder="https://…" value="'+esc(game?.game_url || '')+'"></div><div class="row"><button type="submit">'+(game ? 'Save changes' : 'Add game')+'</button>'+(game ? '<button type="button" id="cancel-game-edit" class="ghost">Cancel</button>' : '')+'</div><p class="login-error" id="game-error" role="alert" hidden></p></form>';
+ return '<form id="game-form" class="card game-form"><h2>'+(game ? 'Edit game' : 'Add a game')+'</h2><div class="field"><label for="game-title">Game title</label><input id="game-title" required maxlength="120" value="'+esc(game?.title || '')+'"></div><div class="field"><label for="game-cover">Upload cover</label><input id="game-cover" type="file" accept="image/jpeg,image/png,image/webp" '+(game ? '' : 'required')+'><small>JPG, PNG or WebP, up to 5 MB.'+(game ? ' Leave empty to keep the current cover.' : '')+'</small><img id="game-cover-preview" class="game-cover-preview" alt="Selected cover preview" hidden></div><div class="field"><label for="game-url">Game access URL</label><input id="game-url" type="url" required maxlength="2048" placeholder="https://…" value="'+esc(game?.game_url || '')+'"></div><div class="row"><button type="submit">'+(game ? 'Save changes' : 'Add game')+'</button>'+(game ? '<button type="button" id="cancel-game-edit" class="ghost">Cancel</button>' : '')+'</div><p class="login-error" id="game-error" role="alert" hidden></p></form>';
 }
 
 async function gamesPage(editable = false) {
@@ -437,10 +496,10 @@ async function gamesPage(editable = false) {
  shell(heading(title, description)+'<div class="card" role="status">Loading games…</div>');
  let games;
  try {
-  games = await api('/rest/v1/games?select=id,title,cover_url,game_url&order=created_at.asc,id.asc') || [];
- } catch {
+  games = await api('/rest/v1/games?select=id,title,cover_url,cover_path,game_url&order=created_at.asc,id.asc') || [];
+ } catch (failure) {
   if (!isCurrent()) return;
-  const message = editable ? 'The catalog is unavailable. Check that games_catalog.sql has been run in Supabase, then try again.' : 'Games are unavailable right now. Please try again.';
+  const message = editable ? gameRequestError(failure,'loading the catalog') : 'Games are unavailable right now. Please try again.';
   shell(heading(title, description)+'<div class="card"><p>'+esc(message)+'</p><button type="button" class="secondary" id="retry-games">Try again</button></div>');
   $('#retry-games').onclick = () => gamesPage(editable);
   return;
@@ -453,10 +512,36 @@ async function gamesPage(editable = false) {
   document.querySelectorAll('.game-cover img').forEach(img=>{
    const hideBrokenCover = () => { img.hidden = true; };
    img.addEventListener('error',hideBrokenCover,{once:true});
-   if(img.complete && !img.naturalWidth)hideBrokenCover();
+   const coverPath = img.dataset.gameCover;
+   if (coverPath) {
+    api('/storage/v1/object/sign/game-covers/'+encodeURIComponent(coverPath),'POST',{expiresIn:3600})
+     .then(result=>{
+      if (!isCurrent() || !img.isConnected || !result?.signedURL) return;
+      img.src=cfg.supabaseUrl.replace(/\/$/,'')+'/storage/v1'+result.signedURL;
+      img.hidden=false;
+     }).catch(hideBrokenCover);
+   } else if (img.complete && !img.naturalWidth) hideBrokenCover();
   });
   if (!editable) return;
   const form = $('#game-form');
+  const coverInput = $('#game-cover');
+  const preview = $('#game-cover-preview');
+  coverInput.onchange = () => {
+   const file = coverInput.files[0];
+   const error = $('#game-error');
+   preview.hidden = true;
+   preview.removeAttribute('src');
+   const message = file ? gameCoverError(file) : '';
+   error.textContent = message;
+   error.hidden = !message;
+   if (!file || message) return;
+   const previewUrl = URL.createObjectURL(file);
+   const release = () => URL.revokeObjectURL(previewUrl);
+   preview.onload = release;
+   preview.onerror = () => { preview.hidden = true; release(); };
+   preview.src = previewUrl;
+   preview.hidden = false;
+  };
   $('#cancel-game-edit')?.addEventListener('click',()=>show());
   document.querySelectorAll('[data-game-edit]').forEach(button=>{
    button.onclick = () => {
@@ -473,6 +558,7 @@ async function gamesPage(editable = false) {
     try {
      const removed = await api('/rest/v1/games?id=eq.'+encodeURIComponent(button.dataset.gameDelete),'DELETE',undefined,{Prefer:'return=representation'});
      if (!removed?.length) throw Error('Game could not be removed.');
+     await removeGameCover(removed[0].cover_path, currentSession.access_token);
      if (isCurrent()) { toast('Game removed.'); gamesPage(true); }
     } catch {
      if (isCurrent()) { toast('Could not remove the game. Please try again.'); button.disabled = false; }
@@ -484,26 +570,59 @@ async function gamesPage(editable = false) {
    const error = $('#game-error');
    const button = form.querySelector('button[type="submit"]');
    const titleValue = $('#game-title').value.trim();
-   const cover = gameHttpsUrl($('#game-cover').value);
+   const file = coverInput.files[0];
    const link = gameHttpsUrl($('#game-url').value);
-   if (!titleValue || !cover || !link || cover.length > 2048 || link.length > 2048) {
-    error.textContent = 'Enter a title and valid HTTPS URLs for the cover and game.';
+   const coverError = file ? gameCoverError(file) : !game ? 'Choose a cover image.' : '';
+   if (!titleValue || !link || link.length > 2048 || coverError) {
+    error.textContent = coverError || 'Enter a title and valid HTTPS game link.';
     error.hidden = false;
     return;
    }
    error.hidden = true;
    button.disabled = true;
+   const token = currentSession.access_token;
+   let uploadedPath = '';
+   let submitted = false;
+   let stage = 'saving the game';
+   const originalLabel = button.textContent;
    try {
-    const path = '/rest/v1/games'+(game ? '?id=eq.'+encodeURIComponent(game.id) : '');
-    const saved = await api(path,game ? 'PATCH' : 'POST',{title:titleValue, cover_url:cover, game_url:link},{Prefer:'return=representation'});
-    if (!saved?.length) throw Error('Game could not be saved.');
+    const fields = {title:titleValue, game_url:link};
+    if (file) {
+     stage = 'uploading the cover';
+     button.textContent = 'Uploading cover…';
+     const mime = gameCoverMime(file);
+     uploadedPath = entryId()+'.'+gameCoverTypes[mime];
+     await uploadGameCover(file, mime, token, uploadedPath);
+     fields.cover_path = uploadedPath;
+     fields.cover_url = null;
+    }
+    if (!isCurrent()) return;
+    let path = '/rest/v1/games';
+    if (game) {
+     path += '?id=eq.'+encodeURIComponent(game.id);
+     if (file) path += game.cover_path ? '&cover_path=eq.'+encodeURIComponent(game.cover_path) : '&cover_path=is.null';
+    }
+    stage = 'saving the game';
+    button.textContent = 'Saving game…';
+    submitted = true;
+    const saved = await api(path,game ? 'PATCH' : 'POST',fields,{Prefer:'return=representation'});
+    if (!saved?.length) {
+     submitted = false;
+     throw Error('This game changed. Refresh the catalog and try again.');
+    }
+    if (file && game?.cover_path) await removeGameCover(game.cover_path, token);
     if (isCurrent()) { toast(game ? 'Game updated.' : 'Game added.'); gamesPage(true); }
-   } catch {
+   } catch (failure) {
+    // Keep an uploaded cover if the database response was interrupted and the save might have committed.
+    if (uploadedPath && submitted && failure.status >= 400 && failure.status < 500) submitted = false;
     if (isCurrent() && form.isConnected) {
-     error.textContent = 'Could not save the game. Please try again.';
+     error.textContent = gameRequestError(failure,stage);
+     button.textContent = originalLabel;
      error.hidden = false;
      button.disabled = false;
     }
+   } finally {
+    if (uploadedPath && !submitted) await removeGameCover(uploadedPath, token);
    }
   };
  }

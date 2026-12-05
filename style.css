@@ -56,3 +56,5 @@
 .game-play:hover{filter:brightness(.96)}
 .game-play:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .game-form{max-width:640px;margin-bottom:22px}.game-empty{margin-top:18px}
+.game-cover-preview{display:block;width:min(100%,260px);aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:8px}
+.game-cover-preview[hidden]{display:none}

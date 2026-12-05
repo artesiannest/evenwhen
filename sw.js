@@ -1,5 +1,5 @@
-const CACHE='even-when-v22';
-const files=['./','./index.html','./admin/index.html','./admin/','./style.css?v=22','./app.js?v=22','./daily-content.js?v=22','./config.js?v=22','./assets/nest.png','./assets/nest-giving-flowers.png','./assets/nela.png','./assets/bouquet.png','./assets/icon.png','./manifest.json'];
+const CACHE='even-when-v24';
+const files=['./','./index.html','./admin/index.html','./admin/','./style.css?v=24','./app.js?v=24','./daily-content.js?v=24','./config.js?v=24','./assets/nest.png','./assets/nest-giving-flowers.png','./assets/nela.png','./assets/bouquet.png','./assets/icon.png','./manifest.json'];
 const shellURLs=new Set(files.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(files.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(x=>x.startsWith('even-when-v')&&x!==CACHE).map(x=>caches.delete(x)));await self.clients.claim()})()));

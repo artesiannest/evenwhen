@@ -51,3 +51,7 @@ The Creator bank now opens with all 13,505 baseline messages in 37 categories, s
 ## Games catalog (Build 22)
 
 For an existing Supabase project, run `supabase/migrations/games_catalog.sql` in SQL Editor. Creator Studio → Content Management → Games accepts a title, an HTTPS cover image URL, and an HTTPS game link. Recipients can open published entries from Games. The catalog starts empty. The game opens in a new tab.
+
+## Game cover upload (Build 23)
+
+For an existing project, run only `supabase/migrations/games_cover_upload.sql` for this update. Creator Studio → Games accepts JPG, PNG, and WebP covers from the device, up to 5 MB. Edit without selecting a new file to keep the current cover. Existing link-based covers remain readable until replaced. Storage serves uploaded covers via expiring signed links.

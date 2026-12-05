@@ -24,8 +24,6 @@ create policy games_edit on public.games for update to authenticated using (publ
 drop policy if exists games_delete on public.games;
 create policy games_delete on public.games for delete to authenticated using (public.is_creator());
 
-commit;
-begin;
 
 alter table public.games add column if not exists cover_path text;
 alter table public.games alter column cover_url drop not null;
