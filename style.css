@@ -23,3 +23,36 @@
 .creator-nav-group{display:grid;gap:3px;margin:8px 0 12px}.creator-nav-group>span{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.12em;padding:5px 10px}.creator-nav-group a{padding:9px 10px;font-size:13px}.creator-page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}.creator-page-head h1{font-size:clamp(30px,4vw,45px);margin:7px 0}.creator-page-head p{margin:8px 0}.creator-page-head>button{white-space:nowrap;flex-shrink:0}.creator-stat{text-align:left;color:var(--ink);font-weight:400;display:flex;flex-direction:column;align-items:flex-start}.creator-stat span{font-size:12px;color:var(--rose);font-weight:600}.creator-stat h2{margin:10px 0}.creator-overview-links{margin:22px 0}.creator-filters{margin-bottom:18px}.creator-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.creator-filter-grid label{display:grid;gap:6px;font-size:12px;color:var(--muted)}.creator-filter-grid input,.creator-filter-grid select{min-width:0;font-size:13px}.creator-result-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}.creator-content-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:15px;margin-top:15px}.creator-content-card{background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}.creator-content-meta{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:12px 14px}.creator-content-meta .chip{font-size:11px;padding:6px 10px}.creator-read-label{font-size:11px;color:var(--rose);font-weight:700}.creator-photo-wrap{display:block;width:100%;aspect-ratio:4/3;position:relative;overflow:hidden;background:#f3e5e0;border-radius:0;padding:0}.creator-photo-wrap .creator-photo{margin:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0}.creator-photo-wrap span{position:absolute;bottom:9px;right:9px;left:9px;background:#fffaf4e6;font-size:12px;color:var(--ink);border-radius:8px;padding:7px}.creator-card-body{padding:15px}.creator-card-body h3{font-size:19px;margin-top:8px}.creator-card-body .row button{padding:9px 12px;font-size:12px}.creator-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.creator-full-text{white-space:pre-wrap;overflow-wrap:anywhere}.mood-stat{display:grid;grid-template-columns:minmax(115px,1fr) minmax(70px,2fr) 32px;gap:12px;align-items:center;margin:14px 0;font-size:13px}.mood-stat strong{text-align:right}.mood-bar{height:10px;background:#f3e5e5;border-radius:99px;overflow:hidden}.mood-bar>div{height:100%;border-radius:99px;background:var(--rose)}@media(max-width:760px){.creator-page-head{align-items:flex-start}.creator-page-head>button{padding:10px 12px;font-size:12px}.creator-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-content-grid{grid-template-columns:1fr}.creator-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-stat{padding:14px}.creator-stat h2{font-size:26px!important}.creator-nav-group a{font-size:14px}.mood-stat{grid-template-columns:minmax(100px,1fr) minmax(70px,1fr) 25px;gap:8px}}@media(max-width:350px){.creator-filter-grid{grid-template-columns:1fr}}
 #bank-categories .card{min-width:0}#bank-categories .row button{padding:9px 11px;font-size:12px}#bank-summary{font-size:12px;color:var(--muted)}#bank-categories{margin:18px 0}#bank-categories .creator-excerpt{min-height:60px}.creator-filter-grid select{max-width:100%}
 .bank-count{padding:14px 16px;background:#fff3ed;border:1px solid var(--line);border-radius:14px;color:var(--muted);margin:12px 0}.bank-count strong{font-size:27px;color:var(--rose);display:inline-block;margin-right:7px}.bank-message p{font-size:14px}.bank-message h3{font-size:19px}.bank-message small{display:block;line-height:1.5}
+
+/* Shared interaction spacing, desktop and touch screens. */
+.row{gap:12px 14px;flex-wrap:wrap;align-items:center}
+.row>button,.modal-footer>button,.modal-content form>button{flex-shrink:0;max-width:100%;min-height:44px}
+.card .row,.creator-card-body .row{row-gap:12px;column-gap:12px}
+.card>.row:not(:first-child),.entry>.row{margin-top:12px}
+.card>button+button,.entry>button+button{margin-inline-start:10px;margin-block:6px}
+.dialog .modal-card{width:min(100%,560px);max-height:calc(100dvh - 48px);overflow:auto;padding:clamp(20px,4vw,28px)}
+.modal-header{margin-bottom:20px}
+.modal-header h2{margin:6px 0 0;line-height:1.25}
+.modal-content{min-width:0;overflow-wrap:anywhere}
+.modal-content .field{margin:0 0 18px}
+.modal-content form>button{margin-top:2px}
+.modal-content>button,.modal-content>p>button{margin:6px 10px 6px 0}
+.modal-content>.row{margin-top:14px}
+.modal-footer{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.modal-footer #close-modal{margin:0;min-width:126px}
+#bank-categories .row{gap:10px 12px}
+@media(max-width:480px){.dialog .modal-card{max-height:calc(100dvh - 32px);padding:19px}.modal-header{margin-bottom:16px}.modal-content .field{margin-bottom:16px}.modal-footer{margin-top:20px;padding-top:14px}.modal-footer #close-modal,.modal-content form>button{width:100%}.modal-content>.row>button{flex:1 1 auto}.account-actions>button{flex:1 1 100%}.creator-card-body .row,.card .row{gap:10px}.card>button+button,.entry>button+button{margin-inline-start:0;margin-block:8px}}
+
+/* Games catalog */
+.game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:18px;margin-top:20px}
+.game-card{padding:0;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.game-cover{aspect-ratio:16/9;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#f8e4e8,#fff0de);font-size:42px}
+.game-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.game-cover img[hidden]{display:none}
+.game-info{padding:18px;display:flex;flex-direction:column;flex:1}
+.game-info h2{font-size:21px;overflow-wrap:anywhere;margin-bottom:16px}
+.game-info .row{margin-top:auto}
+.game-play{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--rose);color:white;text-decoration:none;font-weight:600}
+.game-play:hover{filter:brightness(.96)}
+.game-play:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.game-form{max-width:640px;margin-bottom:22px}.game-empty{margin-top:18px}

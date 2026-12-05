@@ -47,3 +47,7 @@ Run supabase/migrations/content_management.sql once in SQL Editor. The Creator c
 
 ## Full encouragement catalog (Build 20)
 The Creator bank now opens with all 13,505 baseline messages in 37 categories, searchable globally with status and category filters, 25/50/100-row pagination, and direct page navigation. Run supabase/migrations/seed_message_catalog.sql once; this creates or updates the content-management schema and inserts all baseline rows without overwriting previous customizations. The final SQL result should show baseline_count = 13505. Seed rows are filtered out of the authenticated client override fetch to avoid unnecessary bandwidth. The frontend renders the exact same prepared catalog with published overrides.
+
+## Games catalog (Build 22)
+
+For an existing Supabase project, run `supabase/migrations/games_catalog.sql` in SQL Editor. Creator Studio → Content Management → Games accepts a title, an HTTPS cover image URL, and an HTTPS game link. Recipients can open published entries from Games. The catalog starts empty. The game opens in a new tab.

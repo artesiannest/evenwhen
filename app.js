@@ -1,10 +1,10 @@
-import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=20';
+import {collections,dailyIndex,dailyMessage,localDay} from './daily-content.js?v=22';
 const $=s=>document.querySelector(s), app=$('#app'), cfg=window.EVEN_WHEN||{}, live=!!(/^https:\/\/[^/]+\.supabase\.co\/?$/.test(cfg.supabaseUrl||'')&&cfg.supabaseAnonKey);
 const adminArea=document.body.dataset.area==='admin', assetRoot=adminArea?'../':'';
 const cleanText=s=>String(s??'').replace(/\s*\u2014\s*/g,', ');
 const esc=s=>cleanText(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 let session=null, profile={}, entries=[], letters=[], chat=[], mood='', mode='Just listen', page='welcome', previewPhoto=null, expiryTimer=null, nelaPending=false, nelaDraft='', sharedNotes=[];
-const nav=[['home','⌂','Home'],['first-letter','♡','A letter from Nest'],['check','♡','Tell me about your day'],['letters','✉','Letters for you'],['nela','✦','Talk to Nela'],['open','❀','Open when…'],['memories','▧','Our little memories'],['journal','✎','Dear diary'],['shared-notes','💌','Shared notes'],['joys','☼','Little joys'],['journey','↗','Your journey'],['settings','⚙','Make it yours'],['creator','✎','Creator studio']];
+const nav=[['home','⌂','Home'],['first-letter','♡','A letter from Nest'],['check','♡','Tell me about your day'],['letters','✉','Letters for you'],['nela','✦','Talk to Nela'],['open','❀','Open when…'],['memories','▧','Our little memories'],['journal','✎','Dear diary'],['shared-notes','💌','Shared notes'],['joys','☼','Little joys'],['games','🎮','Games'],['journey','↗','Your journey'],['settings','⚙','Make it yours'],['creator','✎','Creator studio']];
 const builtLetters=[
  ['For an ordinary day','Even the quietest moments of your life are worth remembering. I hope you find a little joy in the ordinary today.'],
  ['For a difficult day','You do not have to have everything figured out today. Take a breath, drink some water, and give yourself permission to rest.'],
@@ -14,7 +14,7 @@ const builtLetters=[
  ['For your future self','I hope you become someone you feel at peace with, at your own pace.']];
 const openLetters=[['You need a hug','Imagine a warm hug and take one slow breath. You deserve tenderness, even when words feel difficult.'],['You miss me','Distance can feel heavy. I hope we can share a real conversation when we are both able.'],['You feel lonely','You deserve meaningful connection. If you feel up to it, reach out to someone you trust.'],['Your thoughts get too loud','Try naming one thing you know for sure and one small thing you can do now. You do not need to solve it all.'],['You doubt yourself','One difficult moment does not define you. Remember something you have learned, even if it feels small.'],['You are proud of yourself','Pause and enjoy this little victory. Your effort is worth celebrating.']];
 const toast=t=>{const el=$('#toast');el.textContent=cleanText(t);el.style.display='block';setTimeout(()=>el.style.display='none',3500)};
-function modal(title,body){const d=document.createElement('div');d.className='dialog';d.innerHTML='<div class="card"><div class="eyebrow">A little note</div><h2>'+esc(title)+'</h2>'+body+'<button class="secondary" id="close-modal">Close gently</button></div>';document.body.append(d);d.querySelector('#close-modal').onclick=()=>d.remove()}
+function modal(title,body){const d=document.createElement('div');d.className='dialog';d.innerHTML='<div class="card modal-card" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header class="modal-header"><div class="eyebrow">A little note</div><h2>'+esc(title)+'</h2></header><div class="modal-content">'+body+'</div><footer class="modal-footer"><button type="button" class="secondary" id="close-modal">Close gently</button></footer></div>';document.body.append(d);d.querySelector('#close-modal').onclick=()=>d.remove()}
 async function api(path,method='GET',body,extra={}){
  const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+path,{method,headers:{apikey:cfg.supabaseAnonKey,...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{}),'Content-Type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)});
  const raw=await r.text();let data=null;
@@ -285,12 +285,12 @@ function sharedNotesPage(){
  shell(heading('Shared notes','A little space to send something directly to Nest.')+'<div class="card"><p>Write something you would like to share. Only the notes you send and moments you choose to share appear in Creator Studio.</p><form id="send-general-note"><div class="field"><label for="general-note">A note for Nest</label><textarea id="general-note" maxlength="4000" required placeholder="Something I would like Nest to know…"></textarea></div><button type="submit">Send this note to Nest ♡</button></form></div><section class="card section"><h2>Sent notes</h2><div id="shared-note-list">Loading…</div></section><section class="card section"><h2>Shared moments</h2><p class="muted">Review which existing moments Nest can see. You can change this at any time.</p>'+entries.filter(e=>e.kind==='check'&&e.user_id===session.user.id).map(e=>'<div class="entry"><small>'+esc(new Date(e.created_at).toLocaleString())+' · '+(e.shared?'Shared':'Private')+'</small><p>'+esc(e.text)+'</p>'+shareControl(e)+'</div>').join('')+'</section>');
  loadSharedNotes();bindSharing();$('#send-general-note').onsubmit=async e=>{e.preventDefault();const field=$('#general-note');if(await sendNote('note',field.value)){field.value='';loadSharedNotes()}};
 }
-function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><button id="export" class="secondary">Download my own entries</button> <button id="signout" class="ghost">See you again soon</button><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 20</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
+function settings(){shell(heading('Make it yours','Your space, your boundaries.')+'<div class="card"><p>'+(!live?'You are exploring a preview. Your entries disappear when you reload.':'You are signed in to your own private account.')+'</p><div class="row account-actions"><button id="export" class="secondary">Download my own entries</button><button id="signout" class="ghost">See you again soon</button></div><p><small>Delete individual entries from your diary or memories. Personal data is never public.</small></p><p><small>Even When · Build 22</small></p>'+(profile.role==='recipient'?'<p><small>Nela generates AI replies using Groq. Your messages are sent to that service. Please avoid sharing sensitive identifying information.</small></p>':'')+'</div>');$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries.filter(e=>!live||e.user_id===session.user.id).map(({preview,...e})=>e),null,2)],{type:'application/json'}));a.download='my-little-moments.json';a.click();URL.revokeObjectURL(a.href)};$('#signout').onclick=async()=>{const token=session?.access_token;clearSession();go(adminArea?'creator-login':'welcome');if(live&&token)try{await api('/auth/v1/logout','POST',undefined,{Authorization:'Bearer '+token})}catch{}}}
 const creatorGroups=[
  ['WORKSPACE',[['creator','⌂','Overview']]],
  ['USER CONTENT',[['creator-inbox','✉','Shared inbox'],['creator-moments','♡','Daily stories'],['creator-gallery','▧','Photo gallery'],['creator-moods','☀','Mood tracking']]],
  ['SHARED NOTES',[['creator-diary','✎','Diary pages'],['creator-chat','✦','Nela messages'],['creator-notes','💌','Other notes']]],
- ['CONTENT MANAGEMENT',[['creator-letters','✉','Personal letters'],['creator-bank','❀','Encouragement library'],['creator-knowledge','✦','Nela knowledge']]],
+ ['CONTENT MANAGEMENT',[['creator-letters','✉','Personal letters'],['creator-bank','❀','Encouragement library'],['creator-knowledge','✦','Nela knowledge'],['creator-games','🎮','Games']]],
  ['ACCOUNT',[['settings','⚙','Settings']]]
 ];
 const creatorRoutes=new Set(creatorGroups.flatMap(g=>g[1].map(x=>x[0])));
@@ -408,6 +408,108 @@ function login(role='recipient'){
   }catch(err){clearSession();error.textContent=err.message.startsWith('This invitation')?err.message:'We could not open your little space. Please check your email and password.';error.hidden=false;submit.disabled=false;submit.textContent=creatorLogin?'Open my creator dashboard ♡':'Open my little space ♡'}
  }
 }
+function gameHttpsUrl(value) {
+ try {
+  const url = new URL(value);
+  return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+ } catch { return ''; }
+}
+
+function gameCard(game, editable) {
+ const cover = gameHttpsUrl(game.cover_url);
+ const link = gameHttpsUrl(game.game_url);
+ const coverImage = cover ? '<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
+ const gameButton = link ? '<a class="game-play" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Play game ↗</a>' : '<span class="muted">Game link unavailable</span>';
+ const actions = editable ? '<button type="button" class="secondary" data-game-edit="'+esc(game.id)+'">Edit</button><button type="button" class="ghost" data-game-delete="'+esc(game.id)+'">Delete</button>' : '';
+ return '<article class="card game-card"><div class="game-cover"><span aria-hidden="true">🎮</span>'+coverImage+'</div><div class="game-info"><h2>'+esc(game.title)+'</h2><div class="row">'+gameButton+actions+'</div></div></article>';
+}
+
+function gameForm(game) {
+ return '<form id="game-form" class="card game-form"><h2>'+(game ? 'Edit game' : 'Add a game')+'</h2><div class="field"><label for="game-title">Game title</label><input id="game-title" required maxlength="120" value="'+esc(game?.title || '')+'"></div><div class="field"><label for="game-cover">Cover image URL</label><input id="game-cover" type="url" required maxlength="2048" placeholder="https://…" value="'+esc(game?.cover_url || '')+'"></div><div class="field"><label for="game-url">Game access URL</label><input id="game-url" type="url" required maxlength="2048" placeholder="https://…" value="'+esc(game?.game_url || '')+'"></div><div class="row"><button type="submit">'+(game ? 'Save changes' : 'Add game')+'</button>'+(game ? '<button type="button" id="cancel-game-edit" class="ghost">Cancel</button>' : '')+'</div><p class="login-error" id="game-error" role="alert" hidden></p></form>';
+}
+
+async function gamesPage(editable = false) {
+ const currentSession = session;
+ const activePage = page;
+ const isCurrent = () => session === currentSession && page === activePage && authenticated();
+ const title = editable ? 'Manage games' : 'Games';
+ const description = editable ? 'Add a cover, title and access link for each game.' : 'Pick a game and take a little break.';
+ shell(heading(title, description)+'<div class="card" role="status">Loading games…</div>');
+ let games;
+ try {
+  games = await api('/rest/v1/games?select=id,title,cover_url,game_url&order=created_at.asc,id.asc') || [];
+ } catch {
+  if (!isCurrent()) return;
+  const message = editable ? 'The catalog is unavailable. Check that games_catalog.sql has been run in Supabase, then try again.' : 'Games are unavailable right now. Please try again.';
+  shell(heading(title, description)+'<div class="card"><p>'+esc(message)+'</p><button type="button" class="secondary" id="retry-games">Try again</button></div>');
+  $('#retry-games').onclick = () => gamesPage(editable);
+  return;
+ }
+ if (!isCurrent()) return;
+
+ function show(game = null) {
+  const cards = games.length ? '<div class="game-grid">'+games.map(item=>gameCard(item,editable)).join('')+'</div>' : '<div class="card game-empty"><p>No games have been added yet.</p></div>';
+  shell(heading(title,description)+(editable ? gameForm(game) : '')+cards);
+  document.querySelectorAll('.game-cover img').forEach(img=>{
+   const hideBrokenCover = () => { img.hidden = true; };
+   img.addEventListener('error',hideBrokenCover,{once:true});
+   if(img.complete && !img.naturalWidth)hideBrokenCover();
+  });
+  if (!editable) return;
+  const form = $('#game-form');
+  $('#cancel-game-edit')?.addEventListener('click',()=>show());
+  document.querySelectorAll('[data-game-edit]').forEach(button=>{
+   button.onclick = () => {
+    const item = games.find(row=>row.id===button.dataset.gameEdit);
+    if (!item) return;
+    show(item);
+    $('#game-title').focus();
+   };
+  });
+  document.querySelectorAll('[data-game-delete]').forEach(button=>{
+   button.onclick = async () => {
+    if (!confirm('Remove this game from the catalog?')) return;
+    button.disabled = true;
+    try {
+     const removed = await api('/rest/v1/games?id=eq.'+encodeURIComponent(button.dataset.gameDelete),'DELETE',undefined,{Prefer:'return=representation'});
+     if (!removed?.length) throw Error('Game could not be removed.');
+     if (isCurrent()) { toast('Game removed.'); gamesPage(true); }
+    } catch {
+     if (isCurrent()) { toast('Could not remove the game. Please try again.'); button.disabled = false; }
+    }
+   };
+  });
+  form.onsubmit = async event => {
+   event.preventDefault();
+   const error = $('#game-error');
+   const button = form.querySelector('button[type="submit"]');
+   const titleValue = $('#game-title').value.trim();
+   const cover = gameHttpsUrl($('#game-cover').value);
+   const link = gameHttpsUrl($('#game-url').value);
+   if (!titleValue || !cover || !link || cover.length > 2048 || link.length > 2048) {
+    error.textContent = 'Enter a title and valid HTTPS URLs for the cover and game.';
+    error.hidden = false;
+    return;
+   }
+   error.hidden = true;
+   button.disabled = true;
+   try {
+    const path = '/rest/v1/games'+(game ? '?id=eq.'+encodeURIComponent(game.id) : '');
+    const saved = await api(path,game ? 'PATCH' : 'POST',{title:titleValue, cover_url:cover, game_url:link},{Prefer:'return=representation'});
+    if (!saved?.length) throw Error('Game could not be saved.');
+    if (isCurrent()) { toast(game ? 'Game updated.' : 'Game added.'); gamesPage(true); }
+   } catch {
+    if (isCurrent() && form.isConnected) {
+     error.textContent = 'Could not save the game. Please try again.';
+     error.hidden = false;
+     button.disabled = false;
+    }
+   }
+  };
+ }
+ show();
+}
+
 function render(){
  page=location.hash.slice(1)||(adminArea?'creator-login':'welcome');
  if(adminArea){
@@ -417,6 +519,7 @@ function render(){
    return login('creator');
   }
   if(page==='settings')return settings();
+  if(page==='creator-games')return gamesPage(true);
   if(!creatorRoutes.has(page))return go('creator');
   return creator();
  }
@@ -428,6 +531,6 @@ function render(){
   return login('recipient');
  }
  if(!authenticated()||profile.role!=='recipient'){clearSession();return go('login')}
- return ({home,'first-letter':firstLetter,check,letters:()=>letterPage(),open:()=>letterPage(true),nela,journal,'shared-notes':sharedNotesPage,memories:()=>memories(),journey:()=>memories(true),joys,settings}[page]||home)()
+ return ({home,'first-letter':firstLetter,check,letters:()=>letterPage(),open:()=>letterPage(true),nela,journal,'shared-notes':sharedNotesPage,memories:()=>memories(),journey:()=>memories(true),joys,games:()=>gamesPage(),settings}[page]||home)()
 }
 window.addEventListener('hashchange',render);render();let lastDay=localDay();function updateClock(){if(page==='home')refreshGreeting();const day=localDay();if(day!==lastDay){lastDay=day;if(authenticated()&&['open','joys'].includes(page))dailyPage(page==='open'?'open':'joys')}}setInterval(updateClock,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateClock()});if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register(assetRoot+'sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
